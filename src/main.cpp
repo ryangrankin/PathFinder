@@ -3,6 +3,7 @@
 #include <vector>
 #include <algorithm>
 #include <queue>
+#include <stack>
 
 //bfs
 std::vector<std::pair<int, int>> bfs(
@@ -296,6 +297,86 @@ std::vector<std::pair<int, int>> astar(
 
 }
 
+//depth first search
+std::vector<std::pair<int, int>> dfs(
+	const std::vector<std::vector<int>>& grid, 
+	int startRow, int startCol, 
+	int endRow, int endCol,
+	std::vector<std::pair<int, int>>& visitedOrder
+) { 
+	int rows = grid.size();
+	int cols = grid[0].size();
+
+	std::stack<std::pair<int, int>> st;
+
+	std::vector<std::vector<bool>> visited(
+		rows, std::vector<bool>(cols, false)
+	);
+
+	std::vector<std::vector<std::pair<int, int>>> parent(
+		rows,
+		std::vector<std::pair<int, int>>(cols, {-1, -1})
+	);
+
+	st.push({startRow, startCol});
+	visited[startRow][startCol] = true;
+
+	int dr[] = {-1, 1, 0, 0};
+	int dc[] = {0, 0, -1, 1};
+
+	while (!st.empty()) {
+		auto [row, col] = st.top();
+		st.pop();	
+		
+		visitedOrder.push_back({row, col});
+	
+		if (row == endRow && col == endCol) {
+			break;
+		}
+
+		for (int i=0; i < 4; i++) {
+			int nr = row + dr[i];
+			int nc = col + dc[i];
+
+			if (nr >= 0 && nr < rows &&
+				nc >= 0 && nc < cols &&
+				grid[nr][nc] != 1 &&
+				!visited[nr][nc]) {
+
+
+				visited[nr][nc] = true;
+				parent[nr][nc] = {row, col};
+				st.push({nr, nc});
+
+				}
+			}
+		}
+
+
+		std::vector<std::pair<int, int>> path;
+
+		if (!visited[endRow][endCol]) {
+			return path;
+		}
+
+		int row = endRow;
+		int col = endCol;
+
+		while (row != startRow || col != startCol) {
+			path.push_back({row, col});
+
+			auto [pr, pc] = parent[row][col];
+			row = pr;
+			col = pc;
+		}
+
+		std::reverse(path.begin(), path.end());
+
+		return path;
+}
+
+
+
 int main() {
 	const int CELL_SIZE = 40;
 	const int ROWS = 15;
@@ -317,7 +398,7 @@ int main() {
 
 	//0= wall mode, 1 = start mode, 2 = end mode, 3 = weighted terrain
 	int mode = 0;
-	//0: BFS, 1=Dijkstra
+	//0: BFS, 1=Dijkstra, 2 = A*, 3 = DFS
 	int algorithm = 0;
 	std::vector<std::pair<int, int>> path;	
 	std::vector<std::pair<int, int>> visitedOrder;
@@ -348,6 +429,8 @@ int main() {
 				algorithm = 1; //select Dijkstra
 			} else if (key->code == sf::Keyboard::Key::A) {
 				algorithm = 2; // select A*
+			} else if (key->code == sf::Keyboard::Key::F) {
+				algorithm = 3; //select DFS
 			} else if (key->code == sf::Keyboard::Key::W) {
 				mode = 0;
 			} else if (key->code == sf::Keyboard::Key::S) {
@@ -365,6 +448,8 @@ int main() {
 					path = dijkstra(grid, startRow, startCol, endRow, endCol, visitedOrder);
 				} else if (algorithm == 2){
 					path = astar(grid, startRow, startCol, endRow, endCol, visitedOrder);
+				} else if (algorithm == 3){
+					path = dfs(grid, startRow, startCol, endRow, endCol, visitedOrder);
 				}				
 	
 				animationIndex = 0;
